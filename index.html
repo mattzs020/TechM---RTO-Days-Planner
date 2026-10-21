@@ -1232,6 +1232,16 @@ input[type="number"] {
 
 /* Mobile Devices & Small Tablets (<= 768px) */
 @media (max-width: 768px) {
+  /* Sticky Header in Mobile View so Days/Target HUD is always live & visible */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--surface);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    padding: 0.35rem 0.5rem;
+  }
+
   /* Layout Containers */
   .app-main {
     padding: 0 0.45rem;
@@ -1784,6 +1794,12 @@ input[type="number"] {
           <div class="kpi-pill pill-left" title="Eligible upcoming working days left in this month">
             <span id="kpiWorkingRemaining" class="kpi-pill-val">--</span>
             <span id="kpiWorkingRemainingSub" class="kpi-pill-lbl">Days Left</span>
+          </div>
+
+          <!-- Leaves Availed Offset Chip (FAQ #9) -->
+          <div id="leavesNoticeChip" class="kpi-pill" style="border-color: rgba(249, 115, 22, 0.4); background: #fff7ed; color: #c2410c;" title="Approved Leaves availed directly reduce / set off against the 12-day requirement (FAQ #9)">
+            <span id="kpiLeavesAvailed" class="kpi-pill-val">0</span>
+            <span id="kpiLeavesSub" class="kpi-pill-lbl">Leave Offset</span>
           </div>
 
           <!-- Dynamic Optional Holidays Notice Chip -->
@@ -2939,9 +2955,6 @@ function computeMonthMetrics() {
   const holidaysMap = getHolidaysMap();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  // Effective Target Formula: e.g. 12 - 5 = 7 (first month) or 12 - 0 = 12
-  const effectiveTarget = Math.max(0, reqDays - exceptionAllowance);
-
   let completedOfficeDays = 0;
   let exceptionsUsed = 0;
   let plannedOfficeDays = 0;
@@ -2949,6 +2962,8 @@ function computeMonthMetrics() {
   let optionalHolidaysInMonth = [];
   let optionalHolidaysAvailed = 0;
   let eligibleRemainingDays = [];
+  let leavesAvailed = 0;
+  let businessTravelDays = 0;
 
   const today = new Date();
   const isCurrentViewingMonth = (today.getFullYear() === year && today.getMonth() === month);
@@ -2991,20 +3006,32 @@ function computeMonthMetrics() {
     const isException = record.isException || (status === "new_hire");
     const isPlanned = !!record.isPlanned;
     const isAvailedOpt = (status === "opt_holiday");
+    const isLeave = (status === "leave");
+    const isBusinessTravel = (status === "business_travel");
+
+    if (isLeave && !isWeekend && !isMandatoryHoliday) {
+      leavesAvailed++;
+    }
+    if (isBusinessTravel && !isWeekend && !isMandatoryHoliday) {
+      businessTravelDays++;
+    }
 
     // Non-working days: Weekend, Mandatory Holiday, Availed Optional Holiday, or Leave
-    const isNonWorking = isWeekend || isMandatoryHoliday || isAvailedOpt || status === "leave";
+    const isNonWorking = isWeekend || isMandatoryHoliday || isAvailedOpt || isLeave;
 
     if (!isNonWorking) {
       grossWorkingDays++;
     }
 
     // 1. Audit Office Day: Status is office/partial_wfh AND hours >= minHours AND not non-working
+    // FAQ #11: Business travel sets off against working from office as credited office attendance
     const isOfficeStatus = (status === "office" || status === "partial_wfh");
     const meetsHours = hours >= minHours;
 
-    if (isOfficeStatus && meetsHours && !isWeekend && !isMandatoryHoliday) {
-      completedOfficeDays++;
+    if ((isOfficeStatus && meetsHours) || isBusinessTravel) {
+      if (!isWeekend && !isMandatoryHoliday) {
+        completedOfficeDays++;
+      }
     }
 
     // 2. Exception Day count
@@ -3019,7 +3046,7 @@ function computeMonthMetrics() {
 
     // 4. Determine Remaining Eligible Working Days
     const isUpcoming = day >= currentDayNum;
-    const isEligibleToPlan = !isNonWorking && !isException && !(isOfficeStatus && meetsHours);
+    const isEligibleToPlan = !isNonWorking && !isException && !isBusinessTravel && !(isOfficeStatus && meetsHours);
 
     if (isUpcoming && isEligibleToPlan) {
       eligibleRemainingDays.push({
@@ -3032,6 +3059,12 @@ function computeMonthMetrics() {
       });
     }
   }
+
+  // Effective Target Formula per FAQ #9:
+  // "Number of approved leaves availed will set off against the Working from office.
+  // Example: If an associate has taken 5 days of Earned Leave, then the associate must work from office for the balance 7 days out of 12 days."
+  // Target = max(0, reqDays - exceptionAllowance - leavesAvailed)
+  const effectiveTarget = Math.max(0, reqDays - exceptionAllowance - leavesAvailed);
 
   // Summary Metrics
   const remainingOfficeDays = Math.max(0, effectiveTarget - completedOfficeDays);
@@ -3054,7 +3087,9 @@ function computeMonthMetrics() {
     eligibleRemainingDays,
     daysInMonth,
     optionalHolidaysInMonth,
-    optionalHolidaysAvailed
+    optionalHolidaysAvailed,
+    leavesAvailed,
+    businessTravelDays
   };
 }
 
@@ -3087,15 +3122,20 @@ function renderSummaryScorecard(metrics) {
   const kpiExceptionUsed = document.getElementById("kpiExceptionUsed");
   const kpiExceptionRemaining = document.getElementById("kpiExceptionRemaining");
   const kpiWorkingRemaining = document.getElementById("kpiWorkingRemaining");
+  const leavesNoticeChip = document.getElementById("leavesNoticeChip");
+  const kpiLeavesAvailed = document.getElementById("kpiLeavesAvailed");
   const optHolidayNoticeChip = document.getElementById("optHolidayNoticeChip");
   const optHolidayCount = document.getElementById("optHolidayCount");
 
   // Update Scorecards
   if (kpiEffectiveTarget) kpiEffectiveTarget.textContent = metrics.effectiveTarget;
   if (kpiTargetSub) {
-    kpiTargetSub.textContent = appState.exceptionAllowance > 0
-      ? `Req (${appState.reqDays}−${appState.exceptionAllowance})`
-      : `Req (${appState.reqDays})`;
+    let subParts = [];
+    if (appState.exceptionAllowance > 0) subParts.push(`-${appState.exceptionAllowance} Exc`);
+    if (metrics.leavesAvailed > 0) subParts.push(`-${metrics.leavesAvailed} Lve`);
+    kpiTargetSub.textContent = subParts.length > 0 
+      ? `Req (${appState.reqDays}${subParts.join("")})`
+      : `Target (${appState.reqDays})`;
   }
 
   if (kpiCompleted) kpiCompleted.textContent = metrics.completedOfficeDays;
@@ -3110,6 +3150,17 @@ function renderSummaryScorecard(metrics) {
 
   if (kpiWorkingRemaining) {
     kpiWorkingRemaining.textContent = metrics.eligibleRemainingDays.length;
+  }
+
+  // Leaves Availed Offset Chip (FAQ #9)
+  if (leavesNoticeChip && kpiLeavesAvailed) {
+    if (metrics.leavesAvailed > 0) {
+      leavesNoticeChip.style.display = "inline-flex";
+      kpiLeavesAvailed.textContent = `-${metrics.leavesAvailed}`;
+      leavesNoticeChip.title = `${metrics.leavesAvailed} approved leave day(s) taken. Per HR FAQ #9, leaves set off against the 12-day requirement (Target lowered to ${metrics.effectiveTarget} days).`;
+    } else {
+      leavesNoticeChip.style.display = "none";
+    }
   }
 
   // Optional Holidays Notice Chip
@@ -3296,6 +3347,7 @@ function renderTimesheetTable(metrics) {
     if (isOptionalHoliday) tr.classList.add("row-optional-holiday");
     if (status === "office" || status === "partial_wfh") tr.classList.add("row-office");
     if (isException) tr.classList.add("row-exception");
+    if (status === "business_travel") tr.classList.add("row-office");
 
     // Audit Badge & Logic
     let auditHtml = "";
@@ -3307,8 +3359,10 @@ function renderTimesheetTable(metrics) {
       auditHtml = `<span class="badge-mini audit-badge badge-opt-avail" title="${holiday ? holiday.name : 'Optional Holiday'}">⭐ Opt Off: ${holiday ? holiday.name.substring(0, 14) : 'Holiday'}…</span>`;
     } else if (isException) {
       auditHtml = `<span class="badge-mini audit-badge badge-exception">🆕 New Hire</span>`;
+    } else if (status === "business_travel") {
+      auditHtml = `<span class="badge-mini audit-badge badge-office" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd;" title="Per FAQ #11: Business travel sets off against Working from Office">✈️ Travel (WFO Set-Off)</span>`;
     } else if (status === "leave") {
-      auditHtml = `<span class="badge-mini audit-badge badge-leave">🏖️ Leave</span>`;
+      auditHtml = `<span class="badge-mini audit-badge badge-leave" title="Per FAQ #9: Leaves set off against 12-day office requirement (-1 from target)">🏖️ Leave (Offset -1)</span>`;
     } else if (status === "office" || status === "partial_wfh") {
       if (hours >= minHours) {
         auditHtml = `<span class="badge-mini audit-badge badge-office">✅ Office (${hours.toFixed(1)}h)</span>`;
@@ -3340,10 +3394,11 @@ function renderTimesheetTable(metrics) {
             <option value="wfh" ${status === "wfh" ? "selected" : ""}>🏠 WFH</option>
             <option value="office" ${status === "office" ? "selected" : ""}>🏢 Office (WFO)</option>
             <option value="partial_wfh" ${status === "partial_wfh" ? "selected" : ""}>🏢 Office / Partial</option>
+            <option value="business_travel" ${status === "business_travel" ? "selected" : ""}>✈️ Business Travel (FAQ #11)</option>
             ${isOptionalHoliday ? `<option value="opt_holiday" ${isAvailedOpt ? "selected" : ""}>⭐ Optional Hol (Off)</option>` : ""}
             <option value="holiday" ${status === "holiday" ? "selected" : ""}>🎉 Mandate Holiday</option>
             <option value="new_hire" ${status === "new_hire" ? "selected" : ""}>🆕 New Hire Exception</option>
-            <option value="leave" ${status === "leave" ? "selected" : ""}>🏖️ Leave / PTO</option>
+            <option value="leave" ${status === "leave" ? "selected" : ""}>🏖️ Leave / PTO (FAQ #9)</option>
             <option value="weekend" ${status === "weekend" ? "selected" : ""}>💤 Weekend</option>
           </select>
           ${isOptionalHoliday ? `
@@ -3503,7 +3558,9 @@ function renderCalendarGrid(metrics) {
     const isPlanned = !!record.isPlanned;
     const isAvailedOpt = (status === "opt_holiday");
 
-    const isWfo = (status === "office" || status === "partial_wfh") && (hours >= minHours) && !isWeekend && !isMandatoryHoliday;
+    const isBusinessTravel = (status === "business_travel");
+    const isWfo = ((status === "office" || status === "partial_wfh") && (hours >= minHours)) || isBusinessTravel;
+    const isWfoNormal = isWfo && !isWeekend && !isMandatoryHoliday;
 
     const cell = document.createElement("div");
     cell.className = "day-cell-compact calendar-day-cell";
@@ -3515,13 +3572,15 @@ function renderCalendarGrid(metrics) {
       cell.classList.add("is-optional-holiday");
       if (isAvailedOpt) cell.classList.add("is-availed");
     }
-    if (isWfo) cell.classList.add("is-wfo");
+    if (isWfoNormal) cell.classList.add("is-wfo");
     if (isException) cell.classList.add("is-exception");
-    if (isPlanned && !isWfo) cell.classList.add("is-planned");
+    if (isPlanned && !isWfoNormal) cell.classList.add("is-planned");
     if (isToday) cell.classList.add("is-today");
 
     let tagHtml = "";
-    if (isWfo) {
+    if (isBusinessTravel) {
+      tagHtml = `<span class="tag-badge-mini" style="background:#0284c7; color:#fff;" title="Business Travel (FAQ #11: Sets off against WFO)">✈️ Travel</span>`;
+    } else if (isWfoNormal) {
       tagHtml = `<span class="tag-badge-mini" style="background:#1d4ed8; color:#fff;">🏢 ${hours.toFixed(1)}h</span>`;
     } else if (isException) {
       tagHtml = `<span class="tag-badge-mini" style="background:rgba(99,102,241,0.25); color:#3730a3;">🆕 Hire</span>`;
@@ -3538,7 +3597,7 @@ function renderCalendarGrid(metrics) {
         tagHtml = `<span class="tag-badge-mini" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe;" title="${holiday.name} (Optional Holiday - Work/Avail)">⭐ Opt Hol</span>`;
       }
     } else if (status === "leave") {
-      tagHtml = `<span class="tag-badge-mini" style="background:#fdba74; color:#9a3412;">🏖️ Leave</span>`;
+      tagHtml = `<span class="tag-badge-mini" style="background:#fdba74; color:#9a3412;" title="Approved Leave (FAQ #9: -1 from 12-day target)">🏖️ Leave (-1)</span>`;
     } else {
       tagHtml = `<span class="tag-badge-mini" style="background:rgba(16,185,129,0.12); color:#059669;">🏠 WFH</span>`;
     }
@@ -3577,14 +3636,13 @@ function renderCalendarGrid(metrics) {
       saveData();
       renderAll();
 
-      // Scroll and highlight timesheet row
+      // Highlight corresponding timesheet row subtly without jumping/scrolling away from calendar
       const row = document.querySelector(`.timesheet-row select[data-key="${key}"]`);
       if (row) {
-        row.scrollIntoView({ behavior: "smooth", block: "nearest" });
         const tr = row.closest("tr");
         if (tr) {
           tr.style.backgroundColor = "rgba(37, 99, 235, 0.2)";
-          setTimeout(() => { tr.style.backgroundColor = ""; }, 800);
+          setTimeout(() => { tr.style.backgroundColor = ""; }, 1200);
         }
       }
     });
