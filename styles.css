@@ -1029,14 +1029,15 @@ input[type="number"] {
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(2px);
-  z-index: 1000;
+  z-index: 2000;
   display: none;
   align-items: center;
   justify-content: center;
   padding: 1rem;
 }
 
-.dialog-backdrop.open {
+.dialog-backdrop.open,
+.dialog-backdrop.active {
   display: flex;
 }
 
@@ -1181,8 +1182,179 @@ input[type="number"] {
 }
 
 /* ==========================================================================
+   4B. Quick-Paint Mode Bar, Month Holidays Strip & Mobile App Controls
+   ========================================================================== */
+.paint-mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.45rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.paint-mode-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.paint-mode-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.paint-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.24rem 0.52rem;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--border-color);
+  background: var(--surface-alt);
+  color: var(--text-main);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+  user-select: none;
+}
+
+.paint-mode-pill:hover {
+  border-color: var(--accent);
+}
+
+.paint-mode-pill.active[data-mode="office"] {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+}
+
+.paint-mode-pill.active[data-mode="leave"] {
+  background: #ea580c;
+  border-color: #c2410c;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.35);
+}
+
+.paint-mode-pill.active[data-mode="opt_holiday"] {
+  background: #7c3aed;
+  border-color: #6d28d9;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(124, 58, 237, 0.35);
+}
+
+.paint-mode-pill.active[data-mode="business_travel"] {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+}
+
+.paint-mode-pill.active[data-mode="new_hire"] {
+  background: #4f46e5;
+  border-color: #4338ca;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+}
+
+/* Calendar cell distinct status colors for Leave, Opt Off, Travel */
+.day-cell-compact.is-leave,
+.calendar-day-cell.is-leave {
+  background: var(--leave-bg) !important;
+  border: 1px solid var(--leave-border) !important;
+}
+
+.day-cell-compact.is-opt-off,
+.calendar-day-cell.is-opt-off {
+  background: #ede9fe !important;
+  border: 1.5px solid #8b5cf6 !important;
+}
+
+[data-theme="dark"] .day-cell-compact.is-opt-off,
+[data-theme="dark"] .calendar-day-cell.is-opt-off {
+  background: #2e1065 !important;
+  border-color: #a78bfa !important;
+}
+
+.day-cell-compact.is-travel,
+.calendar-day-cell.is-travel {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+.day-cell-compact.is-travel .day-num-compact {
+  color: #ffffff !important;
+}
+
+.day-cell-compact:active:not(.is-weekend):not(.is-holiday):not(.other-month) {
+  transform: scale(0.95);
+}
+
+/* Month Holidays Summary Strip below Calendar */
+.month-holidays-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+.month-holiday-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.16rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: var(--holiday-bg);
+  color: var(--holiday-text);
+  border: 1px solid var(--holiday-border);
+}
+
+.month-holiday-chip.is-opt {
+  background: #f5f3ff;
+  color: #6d28d9;
+  border-color: #ddd6fe;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .month-holiday-chip.is-opt {
+  background: #2e1065;
+  color: #ddd6fe;
+  border-color: #6d28d9;
+}
+
+/* Mobile-only UI controls (hidden on Desktop) */
+.mobile-settings-toggle-bar {
+  display: none;
+}
+
+.mobile-view-tabs {
+  display: none;
+}
+
+.mobile-cal-actions {
+  display: none;
+}
+
+.btn-header .btn-text-desktop {
+  display: inline;
+}
+
+/* ==========================================================================
    5. Mobile & Tablet Responsive Media Queries
-   Zero Unintended Horizontal Overflow, Touch-Friendly Ergonomics
+   Zero Unintended Horizontal Overflow, Bulletproof Fixed Header, Native App Feel
    ========================================================================== */
 
 /* Ensure CSS Grid and Flex containers do not blow out past their parent */
@@ -1203,11 +1375,10 @@ input[type="number"] {
   .header-container {
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
   .brand-wrapper {
     flex: initial;
-    max-width: 60%;
   }
   .header-actions {
     flex: initial;
@@ -1216,107 +1387,146 @@ input[type="number"] {
   #statusHeroBanner {
     order: 3;
     width: 100%;
-    margin: 0.25rem 0 0 0;
+    margin: 0.2rem 0 0 0;
     justify-content: center;
   }
 }
 
-/* Mobile Devices & Small Tablets (<= 768px) */
+/* Mobile Devices & Small Tablets (<= 768px) — Mobile-First Native App UX */
 @media (max-width: 768px) {
-  /* Sticky Header in Mobile View so Days/Target HUD is always live & visible */
+  /* Bulletproof Fixed Header on EVERY mobile browser (iOS Safari, Android Chrome, WebViews) */
+  body {
+    padding-top: var(--mobile-header-h, 84px);
+    padding-bottom: 1.5rem;
+  }
+
   .app-header {
-    position: sticky;
+    position: fixed;
     top: 0;
-    z-index: 100;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 1000;
     background: var(--surface);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+    padding: 0.35rem 0.55rem 0.4rem;
+  }
+
+  .header-container {
+    gap: 0.32rem;
+  }
+
+  .brand-logo-badge {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.42rem;
+  }
+
+  .brand-text h1 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .brand-text p {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 0.28rem;
+  }
+
+  .btn-header {
+    padding: 0.28rem 0.48rem;
+    font-size: 0.75rem;
+    gap: 0.2rem;
+    border-radius: var(--radius-md);
+    min-height: 30px;
+  }
+
+  .btn-header .btn-text-desktop {
+    display: none;
+  }
+
+  #statusHeroBanner {
+    order: 3;
+    width: 100%;
+    margin: 0.12rem 0 0 0;
+    padding: 0.32rem 0.65rem;
+    font-size: 0.78rem;
+    gap: 0.4rem;
+    border-radius: var(--radius-full);
+    justify-content: center;
+  }
+
+  .status-mini-bar {
+    width: 48px;
+    height: 6px;
   }
 
   /* Layout Containers */
   .app-main {
-    padding: 0 0.45rem;
-    margin: 0.45rem auto;
+    padding: 0 0.5rem;
+    margin: 0.45rem auto 0;
     width: 100%;
     max-width: 100vw;
   }
 
-  .workspace-grid {
-    grid-template-columns: 100%;
-    gap: 0.5rem;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .panel-card {
-    padding: 0.5rem 0.55rem;
-    border-radius: var(--radius-sm);
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-  }
-
-  .panel-card-header {
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-bottom: 0.35rem;
-    padding-bottom: 0.25rem;
-  }
-
-  .panel-title {
-    font-size: 0.8rem;
-  }
-
-  /* Header adjustments */
-  .brand-text h1 {
-    font-size: 0.825rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .brand-text p {
-    display: none; /* Hide secondary tagline on mobile to keep header clean */
-  }
-
-  .btn-header {
-    padding: 0.25rem 0.42rem;
-    font-size: 0.68rem;
-    gap: 0.2rem;
-    white-space: nowrap;
-  }
-
-  #statusHeroBanner {
-    font-size: 0.74rem;
-    padding: 0.28rem 0.55rem;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-    justify-content: center;
-    text-align: center;
-  }
-
-  .status-mini-bar {
-    width: 44px;
-    height: 5px;
-  }
-
-  /* Top Control Bar: Compact Settings 2-Column Grid */
   .dashboard-top-panel {
-    padding: 0.45rem 0.55rem;
+    padding: 0.5rem;
+    gap: 0.45rem;
+    margin-bottom: 0.5rem;
+    border-radius: var(--radius-lg);
+  }
+
+  /* Collapsible 1-line Settings Summary Bar on Mobile */
+  .mobile-settings-toggle-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 0.4rem;
+    width: 100%;
+    background: var(--surface-alt);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.42rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+    user-select: none;
   }
 
-  .settings-strip {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .mobile-settings-toggle-bar .summary-pills {
+    display: flex;
+    align-items: center;
     gap: 0.35rem;
-    padding-bottom: 0.35rem;
+    flex-wrap: wrap;
+    overflow: hidden;
   }
 
-  .settings-left-group {
-    display: contents;
+  .mobile-settings-toggle-bar .chevron {
+    font-size: 0.72rem;
+    color: var(--accent);
+    white-space: nowrap;
+    font-weight: 700;
   }
 
+  /* Settings Strip hidden by default on mobile; opens smoothly when tapped */
+  .settings-strip {
+    display: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    padding-top: 0.15rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .settings-strip.mobile-open {
+    display: grid;
+  }
+
+  .settings-left-group,
   .settings-right-group {
     display: contents;
   }
@@ -1330,53 +1540,52 @@ input[type="number"] {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.22rem 0.35rem;
-    font-size: 0.72rem;
+    padding: 0.3rem 0.45rem;
+    font-size: 0.74rem;
     min-width: 0;
+    border-radius: var(--radius-md);
   }
 
   .setting-chip label {
-    font-size: 0.68rem;
-  }
-
-  .setting-stepper {
-    gap: 0.1rem;
+    font-size: 0.7rem;
   }
 
   .stepper-btn-mini {
-    width: 20px;
-    height: 20px;
-    font-size: 0.75rem;
+    width: 26px;
+    height: 26px;
+    font-size: 0.9rem;
+    border-radius: var(--radius-sm);
   }
 
   .setting-input-mini {
-    width: 32px;
-    padding: 0.1rem 0.15rem;
-    font-size: 0.75rem;
+    width: 34px;
+    padding: 0.18rem 0.1rem;
+    font-size: 0.8rem;
   }
 
   .setting-input-mini.hours-input {
-    width: 36px;
+    width: 40px;
   }
 
   .setting-select-mini {
-    font-size: 0.7rem;
-    padding: 0.15rem 0.25rem;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.35rem;
     min-width: 0;
     max-width: 100%;
+    flex: 1;
   }
 
-  /* KPI Scorecards as an App Widget Grid */
+  /* Sleek 4-Column Primary KPI Strip on Mobile */
   .kpi-planner-strip {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
 
   .kpi-chips-wrapper {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.35rem;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.32rem;
     width: 100%;
   }
 
@@ -1386,19 +1595,20 @@ input[type="number"] {
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 0.3rem 0.2rem;
+    padding: 0.36rem 0.18rem;
     width: 100%;
     min-width: 0;
-    gap: 0.15rem;
+    gap: 0.12rem;
+    border-radius: var(--radius-md);
   }
 
   .kpi-pill-val {
-    font-size: 0.95rem;
+    font-size: 1rem;
     line-height: 1.1;
   }
 
   .kpi-pill-lbl {
-    font-size: 0.64rem;
+    font-size: 0.62rem;
     line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
@@ -1406,111 +1616,304 @@ input[type="number"] {
     max-width: 100%;
   }
 
-  /* Inline "Plan Office" Section */
+  /* Hide Exception KPI pill on mobile when allowance is 0 to reduce clutter */
+  .kpi-pill.pill-exception.is-zero {
+    display: none;
+  }
+
+  /* Secondary offset chips span cleanly on a compact sub-row if visible */
+  #leavesNoticeChip,
+  #optHolidayNoticeChip {
+    grid-column: span 2;
+    flex-direction: row;
+    gap: 0.3rem;
+    padding: 0.24rem 0.45rem;
+  }
+
+  /* Hide cluttered desktop inline planner on mobile (replaced by clean Auto-Plan action bar) */
   .plan-inline-wrapper {
+    display: none;
+  }
+
+  /* Mobile Segmented View Switcher: Calendar | Timesheet */
+  .mobile-view-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem;
+    background: var(--surface-alt);
+    padding: 0.22rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    margin-bottom: 0.5rem;
+  }
+
+  .mobile-tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.45rem 0.5rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    transition: all 0.15s ease;
+  }
+
+  .mobile-tab-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Mobile Tab Visibility */
+  .workspace-grid {
+    grid-template-columns: 100%;
+    gap: 0.5rem;
     width: 100%;
-    padding: 0.35rem 0.45rem;
+    min-width: 0;
+  }
+
+  .workspace-grid[data-mobile-tab="calendar"] #timesheetPanelCard {
+    display: none;
+  }
+
+  .workspace-grid[data-mobile-tab="timesheet"] #calendarPanelCard {
+    display: none;
+  }
+
+  .panel-card {
+    padding: 0.55rem;
+    border-radius: var(--radius-lg);
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .panel-card-header {
+    flex-wrap: nowrap;
     gap: 0.35rem;
+    margin-bottom: 0.45rem;
+    padding-bottom: 0.35rem;
   }
 
-  .plan-inline-label {
-    font-size: 0.7rem;
+  .panel-title {
+    font-size: 0.82rem;
   }
 
-  .btn-mini-action {
-    font-size: 0.65rem;
-    padding: 0.15rem 0.35rem;
+  /* Touch-Friendly Quick-Paint Pills on Mobile */
+  .paint-mode-bar {
+    gap: 0.32rem;
+    margin-bottom: 0.5rem;
   }
 
-  /* Calendar Grid on Mobile */
+  .paint-mode-label {
+    display: none;
+  }
+
+  .paint-mode-pill {
+    padding: 0.34rem 0.62rem;
+    font-size: 0.74rem;
+  }
+
+  /* Touch-Friendly Calendar Grid on Mobile */
   .calendar-board-compact {
     width: 100%;
+    border-radius: var(--radius-md);
   }
 
   .weekday-header-compact {
-    padding: 0.25rem 0.05rem;
-    font-size: 0.62rem;
+    padding: 0.3rem 0.05rem;
+    font-size: 0.65rem;
     letter-spacing: 0;
   }
 
   .day-cell-compact, .calendar-day-cell {
-    height: 42px;
-    padding: 0.12rem 0.15rem;
+    height: 52px;
+    padding: 0.2rem 0.16rem;
     min-width: 0;
   }
 
   .day-num-compact, .day-number {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  .day-cell-compact.is-today {
+    box-shadow: inset 0 0 0 2px #ef4444;
+  }
+
+  .day-cell-compact.is-today .today-badge {
+    display: none !important;
   }
 
   .tag-badge-mini {
-    font-size: 0.52rem;
-    padding: 0.02rem 0.12rem;
+    font-size: 0.58rem;
+    padding: 0.05rem 0.14rem;
     letter-spacing: -0.2px;
     line-height: 1.15;
     max-width: 100%;
     display: block;
     text-align: center;
+    border-radius: 4px;
   }
 
   .calendar-legend-compact {
-    gap: 0.35rem;
-    font-size: 0.65rem;
+    gap: 0.4rem;
+    font-size: 0.66rem;
     justify-content: center;
-    margin-top: 0.3rem;
+    margin-top: 0.4rem;
   }
 
-  .legend-item-compact {
+  /* Mobile Quick Actions Bar below Calendar */
+  .mobile-cal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .mobile-cal-actions button {
+    padding: 0.42rem 0.3rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--surface-alt);
+    color: var(--text-main);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: 0.2rem;
   }
 
-  .legend-swatch {
-    width: 8px;
-    height: 8px;
+  .mobile-cal-actions button.btn-primary-soft {
+    background: var(--accent-light);
+    color: var(--accent-hover);
+    border-color: rgba(37, 99, 235, 0.35);
   }
 
-  /* Timesheet Table & Mobile Swipe Helper */
+  /* Card-Based Zero-Horizontal-Scroll Timesheet on Mobile! */
   .mobile-table-hint {
+    display: none !important;
+  }
+
+  .table-scroll-container {
+    max-height: none;
+    overflow-x: visible;
+    overflow-y: visible;
+    border: none;
+    background: transparent;
+  }
+
+  .timesheet-table-compact {
+    min-width: 0 !important;
+    width: 100% !important;
+    display: block;
+  }
+
+  .timesheet-table-compact thead {
+    display: none;
+  }
+
+  .timesheet-table-compact tbody {
     display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
   }
 
-  .timesheet-table-compact th {
-    padding: 0.3rem 0.4rem;
-    font-size: 0.65rem;
+  .timesheet-table-compact tr.timesheet-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "date day audit"
+      "status status hours";
+    align-items: center;
+    gap: 0.35rem 0.4rem;
+    padding: 0.5rem 0.55rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--surface);
   }
 
-  .timesheet-table-compact td {
-    padding: 0.25rem 0.4rem;
+  .timesheet-table-compact tr.timesheet-row td {
+    border: none;
+    padding: 0;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(1) {
+    grid-area: date;
+    font-size: 0.82rem;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(2) {
+    grid-area: day;
+    font-size: 0.74rem;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(3) {
+    grid-area: status;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(4) {
+    grid-area: hours;
+    text-align: right !important;
+  }
+
+  /* Hide redundant Exception checkbox column on mobile since New Hire is in Status dropdown */
+  .timesheet-table-compact tr.timesheet-row td:nth-child(5) {
+    display: none;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(6) {
+    grid-area: audit;
+    text-align: right;
   }
 
   .tbl-select-status, .table-select-status {
-    font-size: 0.72rem;
-    padding: 0.2rem 0.3rem;
+    font-size: 0.78rem;
+    padding: 0.32rem 0.4rem;
+    border-radius: var(--radius-sm);
+    min-height: 34px;
   }
 
   .tbl-input-hours, .table-input-hours {
-    width: 48px;
-    font-size: 0.75rem;
-    padding: 0.15rem 0.2rem;
+    width: 60px;
+    font-size: 0.8rem;
+    padding: 0.32rem 0.25rem;
+    border-radius: var(--radius-sm);
+    min-height: 34px;
   }
 
-  /* Holiday Dialog */
+  .btn-mini-avail {
+    min-height: 34px;
+    padding: 0.25rem 0.48rem;
+    font-size: 0.72rem;
+  }
+
+  /* Holiday Dialog on Mobile */
   .dialog-backdrop {
     padding: 0.5rem;
   }
 
   .dialog-content {
     max-width: 100%;
-    max-height: 92vh;
+    max-height: 90vh;
+    border-radius: var(--radius-lg);
   }
 
   .dialog-header {
-    padding: 0.5rem 0.75rem;
+    padding: 0.6rem 0.8rem;
   }
 
   .dialog-body {
-    padding: 0.65rem;
-    gap: 0.5rem;
+    padding: 0.7rem;
+    gap: 0.55rem;
   }
 
   #addHolidayForm {
@@ -1518,102 +1921,52 @@ input[type="number"] {
     align-items: stretch !important;
   }
 
-  #addHolidayForm > div {
-    width: 100% !important;
-  }
-
+  #addHolidayForm > div,
   #addHolidayForm input,
-  #addHolidayForm select {
-    width: 100% !important;
-  }
-
+  #addHolidayForm select,
   #addHolidayForm button {
     width: 100% !important;
   }
-}
 
-/* Small Smartphone Screens (<= 480px) */
-@media (max-width: 480px) {
-  .app-header {
-    padding: 0.35rem 0.45rem;
+  .toast-container {
+    bottom: 0.75rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    align-items: center;
   }
 
-  .brand-logo-badge {
-    font-size: 0.72rem;
-    padding: 0.18rem 0.35rem;
-  }
-
-  .brand-text h1 {
-    font-size: 0.78rem;
-  }
-
-  .header-actions {
-    gap: 0.2rem;
-  }
-
-  .btn-header {
-    padding: 0.22rem 0.32rem;
-    font-size: 0.64rem;
-  }
-
-  #statusHeroBanner {
-    font-size: 0.7rem;
-    padding: 0.22rem 0.45rem;
-    gap: 0.25rem;
-  }
-
-  .status-mini-bar {
-    width: 38px;
-    height: 5px;
-  }
-
-  .setting-chip {
-    padding: 0.18rem 0.28rem;
-    font-size: 0.68rem;
-  }
-
-  .setting-chip label {
-    font-size: 0.65rem;
-  }
-
-  .month-nav-controls {
-    gap: 0.15rem !important;
-  }
-
-  #currentMonthDisplay {
-    min-width: 90px !important;
-    font-size: 0.75rem !important;
-  }
-
-  .day-cell-compact.is-today .today-badge {
-    display: none !important;
+  .toast {
+    width: 100%;
+    max-width: 100%;
   }
 }
 
 /* Extra Small Mobile (<= 360px) */
 @media (max-width: 360px) {
+  .brand-text h1 {
+    font-size: 0.78rem;
+  }
+
   #statusHeroBanner {
-    white-space: normal;
-    flex-wrap: wrap;
-    padding: 0.22rem 0.35rem;
     font-size: 0.72rem;
-    gap: 0.25rem;
+    padding: 0.26rem 0.45rem;
+    gap: 0.28rem;
   }
 
   .status-mini-bar {
     width: 36px;
   }
 
-  .kpi-chips-wrapper {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .settings-left-group {
+  .settings-strip {
     grid-template-columns: 1fr;
   }
 
-  .settings-left-group .setting-chip:last-child {
-    grid-column: span 1;
+  .day-cell-compact, .calendar-day-cell {
+    height: 48px;
+  }
+
+  .tag-badge-mini {
+    font-size: 0.54rem;
   }
 }
 
