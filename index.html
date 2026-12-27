@@ -1037,14 +1037,15 @@ input[type="number"] {
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(2px);
-  z-index: 1000;
+  z-index: 2000;
   display: none;
   align-items: center;
   justify-content: center;
   padding: 1rem;
 }
 
-.dialog-backdrop.open {
+.dialog-backdrop.open,
+.dialog-backdrop.active {
   display: flex;
 }
 
@@ -1189,8 +1190,179 @@ input[type="number"] {
 }
 
 /* ==========================================================================
+   4B. Quick-Paint Mode Bar, Month Holidays Strip & Mobile App Controls
+   ========================================================================== */
+.paint-mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.45rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.paint-mode-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.paint-mode-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.paint-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.24rem 0.52rem;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--border-color);
+  background: var(--surface-alt);
+  color: var(--text-main);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+  user-select: none;
+}
+
+.paint-mode-pill:hover {
+  border-color: var(--accent);
+}
+
+.paint-mode-pill.active[data-mode="office"] {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+}
+
+.paint-mode-pill.active[data-mode="leave"] {
+  background: #ea580c;
+  border-color: #c2410c;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.35);
+}
+
+.paint-mode-pill.active[data-mode="opt_holiday"] {
+  background: #7c3aed;
+  border-color: #6d28d9;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(124, 58, 237, 0.35);
+}
+
+.paint-mode-pill.active[data-mode="business_travel"] {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+}
+
+.paint-mode-pill.active[data-mode="new_hire"] {
+  background: #4f46e5;
+  border-color: #4338ca;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+}
+
+/* Calendar cell distinct status colors for Leave, Opt Off, Travel */
+.day-cell-compact.is-leave,
+.calendar-day-cell.is-leave {
+  background: var(--leave-bg) !important;
+  border: 1px solid var(--leave-border) !important;
+}
+
+.day-cell-compact.is-opt-off,
+.calendar-day-cell.is-opt-off {
+  background: #ede9fe !important;
+  border: 1.5px solid #8b5cf6 !important;
+}
+
+[data-theme="dark"] .day-cell-compact.is-opt-off,
+[data-theme="dark"] .calendar-day-cell.is-opt-off {
+  background: #2e1065 !important;
+  border-color: #a78bfa !important;
+}
+
+.day-cell-compact.is-travel,
+.calendar-day-cell.is-travel {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+.day-cell-compact.is-travel .day-num-compact {
+  color: #ffffff !important;
+}
+
+.day-cell-compact:active:not(.is-weekend):not(.is-holiday):not(.other-month) {
+  transform: scale(0.95);
+}
+
+/* Month Holidays Summary Strip below Calendar */
+.month-holidays-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+.month-holiday-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.16rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: var(--holiday-bg);
+  color: var(--holiday-text);
+  border: 1px solid var(--holiday-border);
+}
+
+.month-holiday-chip.is-opt {
+  background: #f5f3ff;
+  color: #6d28d9;
+  border-color: #ddd6fe;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .month-holiday-chip.is-opt {
+  background: #2e1065;
+  color: #ddd6fe;
+  border-color: #6d28d9;
+}
+
+/* Mobile-only UI controls (hidden on Desktop) */
+.mobile-settings-toggle-bar {
+  display: none;
+}
+
+.mobile-view-tabs {
+  display: none;
+}
+
+.mobile-cal-actions {
+  display: none;
+}
+
+.btn-header .btn-text-desktop {
+  display: inline;
+}
+
+/* ==========================================================================
    5. Mobile & Tablet Responsive Media Queries
-   Zero Unintended Horizontal Overflow, Touch-Friendly Ergonomics
+   Zero Unintended Horizontal Overflow, Bulletproof Fixed Header, Native App Feel
    ========================================================================== */
 
 /* Ensure CSS Grid and Flex containers do not blow out past their parent */
@@ -1211,11 +1383,10 @@ input[type="number"] {
   .header-container {
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
   .brand-wrapper {
     flex: initial;
-    max-width: 60%;
   }
   .header-actions {
     flex: initial;
@@ -1224,107 +1395,146 @@ input[type="number"] {
   #statusHeroBanner {
     order: 3;
     width: 100%;
-    margin: 0.25rem 0 0 0;
+    margin: 0.2rem 0 0 0;
     justify-content: center;
   }
 }
 
-/* Mobile Devices & Small Tablets (<= 768px) */
+/* Mobile Devices & Small Tablets (<= 768px) — Mobile-First Native App UX */
 @media (max-width: 768px) {
-  /* Sticky Header in Mobile View so Days/Target HUD is always live & visible */
+  /* Bulletproof Fixed Header on EVERY mobile browser (iOS Safari, Android Chrome, WebViews) */
+  body {
+    padding-top: var(--mobile-header-h, 84px);
+    padding-bottom: 1.5rem;
+  }
+
   .app-header {
-    position: sticky;
+    position: fixed;
     top: 0;
-    z-index: 100;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 1000;
     background: var(--surface);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+    padding: 0.35rem 0.55rem 0.4rem;
+  }
+
+  .header-container {
+    gap: 0.32rem;
+  }
+
+  .brand-logo-badge {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.42rem;
+  }
+
+  .brand-text h1 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .brand-text p {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 0.28rem;
+  }
+
+  .btn-header {
+    padding: 0.28rem 0.48rem;
+    font-size: 0.75rem;
+    gap: 0.2rem;
+    border-radius: var(--radius-md);
+    min-height: 30px;
+  }
+
+  .btn-header .btn-text-desktop {
+    display: none;
+  }
+
+  #statusHeroBanner {
+    order: 3;
+    width: 100%;
+    margin: 0.12rem 0 0 0;
+    padding: 0.32rem 0.65rem;
+    font-size: 0.78rem;
+    gap: 0.4rem;
+    border-radius: var(--radius-full);
+    justify-content: center;
+  }
+
+  .status-mini-bar {
+    width: 48px;
+    height: 6px;
   }
 
   /* Layout Containers */
   .app-main {
-    padding: 0 0.45rem;
-    margin: 0.45rem auto;
+    padding: 0 0.5rem;
+    margin: 0.45rem auto 0;
     width: 100%;
     max-width: 100vw;
   }
 
-  .workspace-grid {
-    grid-template-columns: 100%;
-    gap: 0.5rem;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .panel-card {
-    padding: 0.5rem 0.55rem;
-    border-radius: var(--radius-sm);
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-  }
-
-  .panel-card-header {
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-bottom: 0.35rem;
-    padding-bottom: 0.25rem;
-  }
-
-  .panel-title {
-    font-size: 0.8rem;
-  }
-
-  /* Header adjustments */
-  .brand-text h1 {
-    font-size: 0.825rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .brand-text p {
-    display: none; /* Hide secondary tagline on mobile to keep header clean */
-  }
-
-  .btn-header {
-    padding: 0.25rem 0.42rem;
-    font-size: 0.68rem;
-    gap: 0.2rem;
-    white-space: nowrap;
-  }
-
-  #statusHeroBanner {
-    font-size: 0.74rem;
-    padding: 0.28rem 0.55rem;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-    justify-content: center;
-    text-align: center;
-  }
-
-  .status-mini-bar {
-    width: 44px;
-    height: 5px;
-  }
-
-  /* Top Control Bar: Compact Settings 2-Column Grid */
   .dashboard-top-panel {
-    padding: 0.45rem 0.55rem;
+    padding: 0.5rem;
+    gap: 0.45rem;
+    margin-bottom: 0.5rem;
+    border-radius: var(--radius-lg);
+  }
+
+  /* Collapsible 1-line Settings Summary Bar on Mobile */
+  .mobile-settings-toggle-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 0.4rem;
+    width: 100%;
+    background: var(--surface-alt);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.42rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+    user-select: none;
   }
 
-  .settings-strip {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .mobile-settings-toggle-bar .summary-pills {
+    display: flex;
+    align-items: center;
     gap: 0.35rem;
-    padding-bottom: 0.35rem;
+    flex-wrap: wrap;
+    overflow: hidden;
   }
 
-  .settings-left-group {
-    display: contents;
+  .mobile-settings-toggle-bar .chevron {
+    font-size: 0.72rem;
+    color: var(--accent);
+    white-space: nowrap;
+    font-weight: 700;
   }
 
+  /* Settings Strip hidden by default on mobile; opens smoothly when tapped */
+  .settings-strip {
+    display: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    padding-top: 0.15rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .settings-strip.mobile-open {
+    display: grid;
+  }
+
+  .settings-left-group,
   .settings-right-group {
     display: contents;
   }
@@ -1338,53 +1548,52 @@ input[type="number"] {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.22rem 0.35rem;
-    font-size: 0.72rem;
+    padding: 0.3rem 0.45rem;
+    font-size: 0.74rem;
     min-width: 0;
+    border-radius: var(--radius-md);
   }
 
   .setting-chip label {
-    font-size: 0.68rem;
-  }
-
-  .setting-stepper {
-    gap: 0.1rem;
+    font-size: 0.7rem;
   }
 
   .stepper-btn-mini {
-    width: 20px;
-    height: 20px;
-    font-size: 0.75rem;
+    width: 26px;
+    height: 26px;
+    font-size: 0.9rem;
+    border-radius: var(--radius-sm);
   }
 
   .setting-input-mini {
-    width: 32px;
-    padding: 0.1rem 0.15rem;
-    font-size: 0.75rem;
+    width: 34px;
+    padding: 0.18rem 0.1rem;
+    font-size: 0.8rem;
   }
 
   .setting-input-mini.hours-input {
-    width: 36px;
+    width: 40px;
   }
 
   .setting-select-mini {
-    font-size: 0.7rem;
-    padding: 0.15rem 0.25rem;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.35rem;
     min-width: 0;
     max-width: 100%;
+    flex: 1;
   }
 
-  /* KPI Scorecards as an App Widget Grid */
+  /* Sleek 4-Column Primary KPI Strip on Mobile */
   .kpi-planner-strip {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
 
   .kpi-chips-wrapper {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.35rem;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.32rem;
     width: 100%;
   }
 
@@ -1394,19 +1603,20 @@ input[type="number"] {
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 0.3rem 0.2rem;
+    padding: 0.36rem 0.18rem;
     width: 100%;
     min-width: 0;
-    gap: 0.15rem;
+    gap: 0.12rem;
+    border-radius: var(--radius-md);
   }
 
   .kpi-pill-val {
-    font-size: 0.95rem;
+    font-size: 1rem;
     line-height: 1.1;
   }
 
   .kpi-pill-lbl {
-    font-size: 0.64rem;
+    font-size: 0.62rem;
     line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
@@ -1414,111 +1624,304 @@ input[type="number"] {
     max-width: 100%;
   }
 
-  /* Inline "Plan Office" Section */
+  /* Hide Exception KPI pill on mobile when allowance is 0 to reduce clutter */
+  .kpi-pill.pill-exception.is-zero {
+    display: none;
+  }
+
+  /* Secondary offset chips span cleanly on a compact sub-row if visible */
+  #leavesNoticeChip,
+  #optHolidayNoticeChip {
+    grid-column: span 2;
+    flex-direction: row;
+    gap: 0.3rem;
+    padding: 0.24rem 0.45rem;
+  }
+
+  /* Hide cluttered desktop inline planner on mobile (replaced by clean Auto-Plan action bar) */
   .plan-inline-wrapper {
+    display: none;
+  }
+
+  /* Mobile Segmented View Switcher: Calendar | Timesheet */
+  .mobile-view-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem;
+    background: var(--surface-alt);
+    padding: 0.22rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    margin-bottom: 0.5rem;
+  }
+
+  .mobile-tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.45rem 0.5rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    transition: all 0.15s ease;
+  }
+
+  .mobile-tab-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Mobile Tab Visibility */
+  .workspace-grid {
+    grid-template-columns: 100%;
+    gap: 0.5rem;
     width: 100%;
-    padding: 0.35rem 0.45rem;
+    min-width: 0;
+  }
+
+  .workspace-grid[data-mobile-tab="calendar"] #timesheetPanelCard {
+    display: none;
+  }
+
+  .workspace-grid[data-mobile-tab="timesheet"] #calendarPanelCard {
+    display: none;
+  }
+
+  .panel-card {
+    padding: 0.55rem;
+    border-radius: var(--radius-lg);
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .panel-card-header {
+    flex-wrap: nowrap;
     gap: 0.35rem;
+    margin-bottom: 0.45rem;
+    padding-bottom: 0.35rem;
   }
 
-  .plan-inline-label {
-    font-size: 0.7rem;
+  .panel-title {
+    font-size: 0.82rem;
   }
 
-  .btn-mini-action {
-    font-size: 0.65rem;
-    padding: 0.15rem 0.35rem;
+  /* Touch-Friendly Quick-Paint Pills on Mobile */
+  .paint-mode-bar {
+    gap: 0.32rem;
+    margin-bottom: 0.5rem;
   }
 
-  /* Calendar Grid on Mobile */
+  .paint-mode-label {
+    display: none;
+  }
+
+  .paint-mode-pill {
+    padding: 0.34rem 0.62rem;
+    font-size: 0.74rem;
+  }
+
+  /* Touch-Friendly Calendar Grid on Mobile */
   .calendar-board-compact {
     width: 100%;
+    border-radius: var(--radius-md);
   }
 
   .weekday-header-compact {
-    padding: 0.25rem 0.05rem;
-    font-size: 0.62rem;
+    padding: 0.3rem 0.05rem;
+    font-size: 0.65rem;
     letter-spacing: 0;
   }
 
   .day-cell-compact, .calendar-day-cell {
-    height: 42px;
-    padding: 0.12rem 0.15rem;
+    height: 52px;
+    padding: 0.2rem 0.16rem;
     min-width: 0;
   }
 
   .day-num-compact, .day-number {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  .day-cell-compact.is-today {
+    box-shadow: inset 0 0 0 2px #ef4444;
+  }
+
+  .day-cell-compact.is-today .today-badge {
+    display: none !important;
   }
 
   .tag-badge-mini {
-    font-size: 0.52rem;
-    padding: 0.02rem 0.12rem;
+    font-size: 0.58rem;
+    padding: 0.05rem 0.14rem;
     letter-spacing: -0.2px;
     line-height: 1.15;
     max-width: 100%;
     display: block;
     text-align: center;
+    border-radius: 4px;
   }
 
   .calendar-legend-compact {
-    gap: 0.35rem;
-    font-size: 0.65rem;
+    gap: 0.4rem;
+    font-size: 0.66rem;
     justify-content: center;
-    margin-top: 0.3rem;
+    margin-top: 0.4rem;
   }
 
-  .legend-item-compact {
+  /* Mobile Quick Actions Bar below Calendar */
+  .mobile-cal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .mobile-cal-actions button {
+    padding: 0.42rem 0.3rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--surface-alt);
+    color: var(--text-main);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     gap: 0.2rem;
   }
 
-  .legend-swatch {
-    width: 8px;
-    height: 8px;
+  .mobile-cal-actions button.btn-primary-soft {
+    background: var(--accent-light);
+    color: var(--accent-hover);
+    border-color: rgba(37, 99, 235, 0.35);
   }
 
-  /* Timesheet Table & Mobile Swipe Helper */
+  /* Card-Based Zero-Horizontal-Scroll Timesheet on Mobile! */
   .mobile-table-hint {
+    display: none !important;
+  }
+
+  .table-scroll-container {
+    max-height: none;
+    overflow-x: visible;
+    overflow-y: visible;
+    border: none;
+    background: transparent;
+  }
+
+  .timesheet-table-compact {
+    min-width: 0 !important;
+    width: 100% !important;
+    display: block;
+  }
+
+  .timesheet-table-compact thead {
+    display: none;
+  }
+
+  .timesheet-table-compact tbody {
     display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
   }
 
-  .timesheet-table-compact th {
-    padding: 0.3rem 0.4rem;
-    font-size: 0.65rem;
+  .timesheet-table-compact tr.timesheet-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "date day audit"
+      "status status hours";
+    align-items: center;
+    gap: 0.35rem 0.4rem;
+    padding: 0.5rem 0.55rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--surface);
   }
 
-  .timesheet-table-compact td {
-    padding: 0.25rem 0.4rem;
+  .timesheet-table-compact tr.timesheet-row td {
+    border: none;
+    padding: 0;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(1) {
+    grid-area: date;
+    font-size: 0.82rem;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(2) {
+    grid-area: day;
+    font-size: 0.74rem;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(3) {
+    grid-area: status;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(4) {
+    grid-area: hours;
+    text-align: right !important;
+  }
+
+  /* Hide redundant Exception checkbox column on mobile since New Hire is in Status dropdown */
+  .timesheet-table-compact tr.timesheet-row td:nth-child(5) {
+    display: none;
+  }
+
+  .timesheet-table-compact tr.timesheet-row td:nth-child(6) {
+    grid-area: audit;
+    text-align: right;
   }
 
   .tbl-select-status, .table-select-status {
-    font-size: 0.72rem;
-    padding: 0.2rem 0.3rem;
+    font-size: 0.78rem;
+    padding: 0.32rem 0.4rem;
+    border-radius: var(--radius-sm);
+    min-height: 34px;
   }
 
   .tbl-input-hours, .table-input-hours {
-    width: 48px;
-    font-size: 0.75rem;
-    padding: 0.15rem 0.2rem;
+    width: 60px;
+    font-size: 0.8rem;
+    padding: 0.32rem 0.25rem;
+    border-radius: var(--radius-sm);
+    min-height: 34px;
   }
 
-  /* Holiday Dialog */
+  .btn-mini-avail {
+    min-height: 34px;
+    padding: 0.25rem 0.48rem;
+    font-size: 0.72rem;
+  }
+
+  /* Holiday Dialog on Mobile */
   .dialog-backdrop {
     padding: 0.5rem;
   }
 
   .dialog-content {
     max-width: 100%;
-    max-height: 92vh;
+    max-height: 90vh;
+    border-radius: var(--radius-lg);
   }
 
   .dialog-header {
-    padding: 0.5rem 0.75rem;
+    padding: 0.6rem 0.8rem;
   }
 
   .dialog-body {
-    padding: 0.65rem;
-    gap: 0.5rem;
+    padding: 0.7rem;
+    gap: 0.55rem;
   }
 
   #addHolidayForm {
@@ -1526,102 +1929,52 @@ input[type="number"] {
     align-items: stretch !important;
   }
 
-  #addHolidayForm > div {
-    width: 100% !important;
-  }
-
+  #addHolidayForm > div,
   #addHolidayForm input,
-  #addHolidayForm select {
-    width: 100% !important;
-  }
-
+  #addHolidayForm select,
   #addHolidayForm button {
     width: 100% !important;
   }
-}
 
-/* Small Smartphone Screens (<= 480px) */
-@media (max-width: 480px) {
-  .app-header {
-    padding: 0.35rem 0.45rem;
+  .toast-container {
+    bottom: 0.75rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    align-items: center;
   }
 
-  .brand-logo-badge {
-    font-size: 0.72rem;
-    padding: 0.18rem 0.35rem;
-  }
-
-  .brand-text h1 {
-    font-size: 0.78rem;
-  }
-
-  .header-actions {
-    gap: 0.2rem;
-  }
-
-  .btn-header {
-    padding: 0.22rem 0.32rem;
-    font-size: 0.64rem;
-  }
-
-  #statusHeroBanner {
-    font-size: 0.7rem;
-    padding: 0.22rem 0.45rem;
-    gap: 0.25rem;
-  }
-
-  .status-mini-bar {
-    width: 38px;
-    height: 5px;
-  }
-
-  .setting-chip {
-    padding: 0.18rem 0.28rem;
-    font-size: 0.68rem;
-  }
-
-  .setting-chip label {
-    font-size: 0.65rem;
-  }
-
-  .month-nav-controls {
-    gap: 0.15rem !important;
-  }
-
-  #currentMonthDisplay {
-    min-width: 90px !important;
-    font-size: 0.75rem !important;
-  }
-
-  .day-cell-compact.is-today .today-badge {
-    display: none !important;
+  .toast {
+    width: 100%;
+    max-width: 100%;
   }
 }
 
 /* Extra Small Mobile (<= 360px) */
 @media (max-width: 360px) {
+  .brand-text h1 {
+    font-size: 0.78rem;
+  }
+
   #statusHeroBanner {
-    white-space: normal;
-    flex-wrap: wrap;
-    padding: 0.22rem 0.35rem;
     font-size: 0.72rem;
-    gap: 0.25rem;
+    padding: 0.26rem 0.45rem;
+    gap: 0.28rem;
   }
 
   .status-mini-bar {
     width: 36px;
   }
 
-  .kpi-chips-wrapper {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .settings-left-group {
+  .settings-strip {
     grid-template-columns: 1fr;
   }
 
-  .settings-left-group .setting-chip:last-child {
-    grid-column: span 1;
+  .day-cell-compact, .calendar-day-cell {
+    height: 48px;
+  }
+
+  .tag-badge-mini {
+    font-size: 0.54rem;
   }
 }
 
@@ -1662,14 +2015,14 @@ input[type="number"] {
       </div>
 
       <div class="header-actions">
-        <button id="themeToggleBtn" class="btn-header" type="button" title="Toggle Dark/Light Mode">
-          🌙 Dark Mode
-        </button>
-        <button id="openHolidaysBtn" class="btn-header" type="button" title="Manage mandatory & optional holidays for any month">
-          📅 Holidays
+        <button id="openHolidaysBtn" class="btn-header" type="button" title="View & manage mandatory & optional holidays">
+          📅<span class="btn-text-desktop"> Holidays</span>
         </button>
         <button id="copySummaryBtn" class="btn-header" type="button" title="Copy attendance report for Teams / Email">
-          📋 Copy Summary
+          📋<span class="btn-text-desktop"> Copy</span>
+        </button>
+        <button id="themeToggleBtn" class="btn-header" type="button" title="Toggle Dark/Light Mode">
+          🌙<span class="btn-text-desktop"> Dark</span>
         </button>
       </div>
     </div>
@@ -1680,9 +2033,15 @@ input[type="number"] {
     
     <!-- Top Control Bar: Compact Settings + KPIs + Inline Planner -->
     <section class="dashboard-top-panel">
+
+      <!-- Mobile-Only Collapsible Policy & Region Summary Bar -->
+      <button id="mobileSettingsToggle" class="mobile-settings-toggle-bar" type="button" aria-expanded="false">
+        <span class="summary-pills" id="mobileSettingsSummaryText">⚙️ 12d Req · 5h Min · Bengaluru</span>
+        <span class="chevron" id="mobileSettingsChevron">Edit ▾</span>
+      </button>
       
       <!-- Row 1: Inline Settings Steppers & Dropdowns -->
-      <div class="settings-strip">
+      <div id="settingsStrip" class="settings-strip">
         <div class="settings-left-group">
           
           <div class="setting-chip" title="Company monthly office requirement (editable)">
@@ -1746,12 +2105,13 @@ input[type="number"] {
             <label for="countrySelect">Region:</label>
             <select id="countrySelect" class="setting-select-mini">
               <option value="IN_BLR" selected>🇮🇳 Bengaluru (Bangalore)</option>
+              <option value="IN_CHN">🇮🇳 Chennai</option>
+              <option value="IN_KOL">🇮🇳 Kolkata</option>
               <option value="IN_HYD">🇮🇳 Hyderabad</option>
               <option value="IN_PUN">🇮🇳 Pune / Mumbai</option>
-              <option value="IN_CHN">🇮🇳 Chennai</option>
               <option value="IN_NCR">🇮🇳 Noida / Delhi NCR</option>
               <option value="IN_GEN">🇮🇳 India (All-India)</option>
-              <option value="US">🇺🇸 United States</option>
+              <option value="US">🇺🇸 USA</option>
               <option value="UK">🇬🇧 United Kingdom</option>
               <option value="CA">🇨🇦 Canada</option>
               <option value="AU">🇦🇺 Australia</option>
@@ -1827,11 +2187,21 @@ input[type="number"] {
 
     </section>
 
+    <!-- Mobile-Only Segmented View Switcher (Calendar | Timesheet) -->
+    <div id="mobileViewTabs" class="mobile-view-tabs" role="tablist">
+      <button type="button" class="mobile-tab-btn active" data-tab="calendar" role="tab" aria-selected="true">
+        📅 Calendar
+      </button>
+      <button type="button" class="mobile-tab-btn" data-tab="timesheet" role="tab" aria-selected="false">
+        📋 Timesheet
+      </button>
+    </div>
+
     <!-- 3. Dual-Pane Side-by-Side Grid: Calendar on Left, Timesheet on Right -->
-    <div class="workspace-grid">
+    <div id="workspaceGrid" class="workspace-grid" data-mobile-tab="calendar">
       
       <!-- Left Column: Compact Visual Calendar -->
-      <section class="panel-card">
+      <section id="calendarPanelCard" class="panel-card">
         <div class="panel-card-header">
           <div class="panel-title">
             <span>📅</span>
@@ -1842,6 +2212,16 @@ input[type="number"] {
             <span id="currentMonthDisplay" style="font-size: 0.8rem; font-weight: 600; min-width: 110px; text-align: center;">Month Year</span>
             <button id="nextMonthBtn" class="btn-header" type="button" title="Next Month" aria-label="Next Month">▶</button>
           </div>
+        </div>
+
+        <!-- 1-Tap Quick-Paint Mode Bar (Mark Office, Leave, Opt Hol, Travel, or New Hire right on Calendar!) -->
+        <div id="paintModeBar" class="paint-mode-bar" role="radiogroup" aria-label="Tap mode for calendar dates">
+          <span class="paint-mode-label">Tap to mark:</span>
+          <button type="button" class="paint-mode-pill active" data-mode="office" title="Tap any weekday to toggle Office (WFO) ↔ WFH">🏢 Office</button>
+          <button type="button" class="paint-mode-pill" data-mode="leave" title="Tap any weekday to mark Approved Leave (-1 from RTO target)">🏖️ Leave (-1)</button>
+          <button type="button" class="paint-mode-pill" data-mode="opt_holiday" title="Tap ANY weekday to avail Optional Holiday (-1 from RTO target)">⭐ Opt Hol (-1)</button>
+          <button type="button" class="paint-mode-pill" data-mode="business_travel" title="Tap any weekday to mark Business Travel (credits as WFO)">✈️ Travel</button>
+          <button type="button" class="paint-mode-pill" data-mode="new_hire" title="Tap any weekday to mark New Hire Exception">🆕 New Hire</button>
         </div>
 
         <div class="calendar-board-compact">
@@ -1859,18 +2239,27 @@ input[type="number"] {
           </div>
         </div>
 
+        <!-- This Month's Holidays Readable Chips (So mobile users see holiday names without hover) -->
+        <div id="monthHolidaysStrip" class="month-holidays-strip" style="display: none;"></div>
+
         <div class="calendar-legend-compact">
           <span class="legend-item-compact"><span class="legend-swatch wfo"></span>Office (≥5h)</span>
-          <span class="legend-item-compact"><span class="legend-swatch exception"></span>New Hire</span>
+          <span class="legend-item-compact"><span class="legend-swatch" style="background:var(--leave-bg); border-color:var(--leave-border);"></span>Leave (-1)</span>
+          <span class="legend-item-compact"><span class="legend-swatch opt-holiday"></span>Opt Hol (-1)</span>
+          <span class="legend-item-compact"><span class="legend-swatch holiday"></span>Holiday</span>
           <span class="legend-item-compact"><span class="legend-swatch wfh"></span>WFH</span>
-          <span class="legend-item-compact"><span class="legend-swatch holiday"></span>Mandate Hol</span>
-          <span class="legend-item-compact"><span class="legend-swatch opt-holiday"></span>Optional Hol</span>
-          <span class="legend-item-compact"><span class="legend-swatch weekend"></span>Weekend</span>
+        </div>
+
+        <!-- Mobile-Only Quick Action Buttons -->
+        <div class="mobile-cal-actions">
+          <button id="mobileAutoPickBtn" class="btn-primary-soft" type="button">✨ Auto-Plan</button>
+          <button id="mobileClearPlanBtn" type="button">🔄 Clear Plan</button>
+          <button id="mobileResetMonthBtn" type="button">↺ Reset</button>
         </div>
       </section>
 
       <!-- Right Column: Daily Timesheet Log Table with Internal Scroll -->
-      <section class="panel-card">
+      <section id="timesheetPanelCard" class="panel-card">
         <div class="panel-card-header">
           <div class="panel-title">
             <span>📋</span>
@@ -2048,27 +2437,16 @@ const HOLIDAY_DATABASE = {
         { date: "2026-12-25", name: "Christmas Day", type: "Gazetted", category: "mandatory" }
       ],
       2027: [
-        { date: "2027-01-01", name: "New Year's Day", type: "Optional", category: "optional" },
-        { date: "2027-01-15", name: "Makara Sankranti", type: "Gazetted", category: "mandatory" },
-        { date: "2027-01-26", name: "Republic Day", type: "National", category: "mandatory" },
-        { date: "2027-03-10", name: "Id-ul-Fitr (Eid)", type: "Gazetted", category: "mandatory" },
-        { date: "2027-03-22", name: "Holi", type: "Optional", category: "optional" },
-        { date: "2027-03-26", name: "Good Friday", type: "Gazetted", category: "mandatory" },
-        { date: "2027-04-08", name: "Chandramana Ugadi", type: "Gazetted (Karnataka)", category: "mandatory" },
-        { date: "2027-04-14", name: "Ambedkar Jayanti", type: "Gazetted", category: "mandatory" },
-        { date: "2027-05-01", name: "May Day", type: "Gazetted (Karnataka)", category: "mandatory" },
-        { date: "2027-05-17", name: "Bakrid / Eid al-Adha", type: "Gazetted", category: "mandatory" },
-        { date: "2027-08-15", name: "Independence Day", type: "National", category: "mandatory" },
-        { date: "2027-09-04", name: "Ganesh Chaturthi", type: "Gazetted", category: "mandatory" },
-        { date: "2027-10-02", name: "Mahatma Gandhi Jayanti", type: "National", category: "mandatory" },
-        { date: "2027-10-09", name: "Ayudha Puja", type: "Optional Holiday", category: "optional" },
-        { date: "2027-10-10", name: "Vijayadashami (Bengaluru)", type: "Mandate (Bangalore)", category: "mandatory" },
-        { date: "2027-10-14", name: "Maharishi Valmiki Jayanti", type: "Optional Holiday", category: "optional" },
-        { date: "2027-10-29", name: "Naraka Chaturdashi (Diwali)", type: "Gazetted", category: "mandatory" },
-        { date: "2027-10-31", name: "Balipadyami", type: "Gazetted (Karnataka)", category: "mandatory" },
-        { date: "2027-11-01", name: "Kannada Rajyotsava", type: "Gazetted (Karnataka)", category: "mandatory" },
-        { date: "2027-11-14", name: "Guru Nanak Jayanti", type: "Optional", category: "optional" },
-        { date: "2027-12-25", name: "Christmas Day", type: "Gazetted", category: "mandatory" }
+        // --- Official 2027 Bengaluru Holiday Calendar ---
+        { date: "2027-01-15", name: "Makar Sankranti", type: "Mandatory", category: "mandatory" },
+        { date: "2027-01-26", name: "Republic Day", type: "Mandatory", category: "mandatory" },
+        { date: "2027-03-26", name: "Good Friday", type: "Mandatory", category: "mandatory" },
+        { date: "2027-04-07", name: "Ugadi", type: "Mandatory", category: "mandatory" },
+        { date: "2027-05-17", name: "Bakri Id", type: "Mandatory", category: "mandatory" },
+        { date: "2027-08-24", name: "Sri Krishna Janmastami", type: "Mandatory", category: "mandatory" },
+        { date: "2027-09-03", name: "Swarna Gouri Vrata", type: "Mandatory", category: "mandatory" },
+        { date: "2027-10-28", name: "Diwali", type: "Mandatory", category: "mandatory" },
+        { date: "2027-11-01", name: "Kannada Rajyothsava", type: "Mandatory", category: "mandatory" }
       ],
       2028: [
         { date: "2028-01-01", name: "New Year's Day", type: "Optional", category: "optional" },
@@ -2180,12 +2558,59 @@ const HOLIDAY_DATABASE = {
         { date: "2026-11-08", name: "Deepavali", type: "Gazetted", category: "mandatory" },
         { date: "2026-12-25", name: "Christmas Day", type: "Gazetted", category: "mandatory" }
       ],
-      2027: [],
+      2027: [
+        // --- Official 2027 Chennai Holiday Calendar ---
+        { date: "2027-01-01", name: "New Years Day", type: "Mandatory", category: "mandatory" },
+        { date: "2027-01-15", name: "Pongal", type: "Mandatory", category: "mandatory" },
+        { date: "2027-01-26", name: "Republic Day", type: "Mandatory", category: "mandatory" },
+        { date: "2027-03-10", name: "Ramzan", type: "Mandatory", category: "mandatory" },
+        { date: "2027-03-26", name: "Good Friday", type: "Mandatory", category: "mandatory" },
+        { date: "2027-04-14", name: "Tamil New Year & Ambedkar Jayanti", type: "Mandatory", category: "mandatory" },
+        { date: "2027-08-25", name: "Krishna Jayanthi", type: "Mandatory", category: "mandatory" },
+        { date: "2027-10-08", name: "Ayutha Pooja", type: "Mandatory", category: "mandatory" },
+        { date: "2027-10-28", name: "Deepavali", type: "Mandatory", category: "mandatory" }
+      ],
       2028: []
     }
   },
 
-  // 🇮🇳 Noida / Delhi NCR
+  // 🇮🇳 Kolkata (West Bengal)
+  IN_KOL: {
+    countryName: "India - Kolkata",
+    regionName: "Kolkata (West Bengal)",
+    currency: "INR",
+    defaultWeekend: [0, 6],
+    years: {
+      2026: [
+        { date: "2026-01-01", name: "New Years Day", type: "Mandatory", category: "mandatory" },
+        { date: "2026-01-26", name: "Republic Day", type: "National", category: "mandatory" },
+        { date: "2026-03-03", name: "Doljatra / Holi", type: "Gazetted", category: "mandatory" },
+        { date: "2026-03-21", name: "Ramzan", type: "Gazetted", category: "mandatory" },
+        { date: "2026-04-03", name: "Good Friday", type: "Gazetted", category: "mandatory" },
+        { date: "2026-04-15", name: "Bengali New Year (Nababarsha)", type: "State", category: "mandatory" },
+        { date: "2026-08-15", name: "Independence Day", type: "National", category: "mandatory" },
+        { date: "2026-10-02", name: "Mahatma Gandhi Jayanti", type: "National", category: "mandatory" },
+        { date: "2026-10-19", name: "Maha Saptami", type: "State", category: "mandatory" },
+        { date: "2026-10-20", name: "Maha Ashtami / Navami", type: "State", category: "mandatory" },
+        { date: "2026-10-21", name: "Vijaya Dashami", type: "Gazetted", category: "mandatory" },
+        { date: "2026-11-08", name: "Kali Puja / Deepavali", type: "Gazetted", category: "mandatory" },
+        { date: "2026-12-25", name: "Christmas Day", type: "Gazetted", category: "mandatory" }
+      ],
+      2027: [
+        // --- Official 2027 Kolkata Holiday Calendar ---
+        { date: "2027-01-01", name: "New Years Day", type: "Mandatory", category: "mandatory" },
+        { date: "2027-01-26", name: "Republic Day", type: "Mandatory", category: "mandatory" },
+        { date: "2027-03-10", name: "Ramzan", type: "Mandatory", category: "mandatory" },
+        { date: "2027-03-22", name: "Doljatra", type: "Mandatory", category: "mandatory" },
+        { date: "2027-04-15", name: "Bengali New Year (Nababarsha)", type: "Mandatory", category: "mandatory" },
+        { date: "2027-07-05", name: "Rath Yatra", type: "Mandatory", category: "mandatory" },
+        { date: "2027-08-25", name: "Janmashtami", type: "Mandatory", category: "mandatory" },
+        { date: "2027-10-08", name: "Maha Navami", type: "Mandatory", category: "mandatory" },
+        { date: "2027-10-29", name: "Diwali / Deepavali", type: "Mandatory", category: "mandatory" }
+      ],
+      2028: []
+    }
+  },
   IN_NCR: {
     countryName: "India - Noida / Delhi NCR",
     regionName: "Noida / Delhi NCR",
@@ -2261,12 +2686,14 @@ const HOLIDAY_DATABASE = {
         { date: "2026-12-25", name: "Christmas Day", type: "Federal", category: "mandatory" }
       ],
       2027: [
-        { date: "2027-01-01", name: "New Year's Day", type: "Federal", category: "mandatory" },
-        { date: "2027-05-31", name: "Memorial Day", type: "Federal", category: "mandatory" },
-        { date: "2027-07-05", name: "Independence Day (Observed)", type: "Federal", category: "mandatory" },
-        { date: "2027-09-06", name: "Labor Day", type: "Federal", category: "mandatory" },
-        { date: "2027-11-25", name: "Thanksgiving Day", type: "Federal", category: "mandatory" },
-        { date: "2027-12-25", name: "Christmas Day", type: "Federal", category: "mandatory" }
+        // --- Official 2027 USA Holiday Calendar ---
+        { date: "2027-01-01", name: "New Years Day", type: "Mandatory", category: "mandatory" },
+        { date: "2027-05-31", name: "Memorial Day", type: "Mandatory", category: "mandatory" },
+        { date: "2027-07-05", name: "Independence Day (observed)", type: "Mandatory", category: "mandatory" },
+        { date: "2027-09-06", name: "Labor Day", type: "Mandatory", category: "mandatory" },
+        { date: "2027-11-25", name: "Thanksgiving", type: "Mandatory", category: "mandatory" },
+        { date: "2027-11-26", name: "Day After Thanksgiving", type: "Mandatory", category: "mandatory" },
+        { date: "2027-12-24", name: "Christmas Day (observed)", type: "Mandatory", category: "mandatory" }
       ],
       2028: [
         { date: "2028-01-01", name: "New Year's Day", type: "Federal", category: "mandatory" },
@@ -2533,7 +2960,9 @@ const appState = {
   exceptionAllowance: 0, // Default 0 for regular months (user can edit if first month)
   minHours: 5.0, // Minimum office hours per day (default 5.0 hrs)
   daysData: {}, // Map of "YYYY-MM-DD" -> { status, hours, isException, isPlanned }
-  activeTheme: "light"
+  activeTheme: "light",
+  paintMode: "office", // Quick-tap mode on calendar: office | leave | opt_holiday | business_travel | new_hire
+  mobileTab: "calendar"
 };
 
 const MONTH_NAMES = [
@@ -2638,10 +3067,86 @@ function initApp() {
     if (HOLIDAY_DATABASE[loc]) appState.country = loc;
   }
   syncUIInputs();
+  initMobileUX();
   renderAll();
+  syncMobileHeaderOffset();
 
   if (urlParams.get("plan") === "1") {
     quickPickSuggestedPlan();
+  }
+}
+
+/**
+ * Keep body top padding perfectly synced with the fixed mobile header height
+ */
+function syncMobileHeaderOffset() {
+  const header = document.querySelector(".app-header");
+  if (!header) return;
+  const update = () => {
+    const h = header.getBoundingClientRect().height;
+    if (h > 0) {
+      document.documentElement.style.setProperty("--mobile-header-h", `${Math.ceil(h) + 2}px`);
+    }
+  };
+  update();
+  window.addEventListener("resize", update);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(update).observe(header);
+  }
+}
+
+/**
+ * Initialize Mobile-First Collapsible Settings, Segmented Tabs & Quick-Paint Mode Pills
+ */
+function initMobileUX() {
+  // 1. Collapsible Settings Toggle on Mobile
+  const settingsToggle = document.getElementById("mobileSettingsToggle");
+  const settingsStrip = document.getElementById("settingsStrip");
+  const settingsChevron = document.getElementById("mobileSettingsChevron");
+  if (settingsToggle && settingsStrip) {
+    settingsToggle.addEventListener("click", () => {
+      const isOpen = settingsStrip.classList.toggle("mobile-open");
+      settingsToggle.setAttribute("aria-expanded", String(isOpen));
+      if (settingsChevron) settingsChevron.textContent = isOpen ? "Done ▴" : "Edit ▾";
+    });
+  }
+
+  // 2. Segmented View Tabs (Calendar | Timesheet) on Mobile
+  const tabBtns = document.querySelectorAll("#mobileViewTabs .mobile-tab-btn");
+  const workspaceGrid = document.getElementById("workspaceGrid");
+  tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tab = btn.getAttribute("data-tab");
+      appState.mobileTab = tab;
+      tabBtns.forEach(b => {
+        const active = b.getAttribute("data-tab") === tab;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      if (workspaceGrid) workspaceGrid.setAttribute("data-mobile-tab", tab);
+    });
+  });
+
+  // 3. 1-Tap Quick-Paint Mode Pills
+  const modePills = document.querySelectorAll("#paintModeBar .paint-mode-pill");
+  modePills.forEach(pill => {
+    pill.addEventListener("click", () => {
+      const mode = pill.getAttribute("data-mode");
+      appState.paintMode = mode;
+      modePills.forEach(p => p.classList.toggle("active", p.getAttribute("data-mode") === mode));
+    });
+  });
+
+  // 4. Mobile Quick Action Buttons below Calendar
+  const mobileAutoPickBtn = document.getElementById("mobileAutoPickBtn");
+  const mobileClearPlanBtn = document.getElementById("mobileClearPlanBtn");
+  const mobileResetMonthBtn = document.getElementById("mobileResetMonthBtn");
+  if (mobileAutoPickBtn) mobileAutoPickBtn.addEventListener("click", quickPickSuggestedPlan);
+  if (mobileClearPlanBtn) mobileClearPlanBtn.addEventListener("click", clearPlannedDays);
+  if (mobileResetMonthBtn) {
+    mobileResetMonthBtn.addEventListener("click", () => {
+      document.getElementById("resetMonthCaseBtn")?.click();
+    });
   }
 }
 
@@ -2672,7 +3177,9 @@ function toggleTheme() {
 function updateThemeIcon() {
   const btn = document.getElementById("themeToggleBtn");
   if (!btn) return;
-  btn.innerHTML = appState.activeTheme === "light" ? "🌙 Dark Mode" : "☀️ Light Mode";
+  btn.innerHTML = appState.activeTheme === "light"
+    ? '🌙<span class="btn-text-desktop"> Dark</span>'
+    : '☀️<span class="btn-text-desktop"> Light</span>';
 }
 
 // Synchronize Top Settings Controls
@@ -3146,9 +3653,19 @@ function renderSummaryScorecard(metrics) {
   
   if (kpiExceptionUsed) {
     kpiExceptionUsed.textContent = `${metrics.exceptionsUsed}/${appState.exceptionAllowance}`;
+    const excPill = kpiExceptionUsed.closest(".kpi-pill");
+    if (excPill) excPill.classList.toggle("is-zero", appState.exceptionAllowance === 0 && metrics.exceptionsUsed === 0);
   }
   if (kpiExceptionRemaining) {
     kpiExceptionRemaining.textContent = `${metrics.exceptionsRemaining} left`;
+  }
+
+  // Update Mobile Settings Summary Pill
+  const mobileSummary = document.getElementById("mobileSettingsSummaryText");
+  if (mobileSummary) {
+    const locShort = getLocationDisplayName(appState.country).split(" ")[0];
+    const excStr = appState.exceptionAllowance > 0 ? ` · ${appState.exceptionAllowance} Exc` : "";
+    mobileSummary.textContent = `⚙️ ${appState.reqDays}d Req${excStr} · ${appState.minHours}h · ${locShort}`;
   }
 
   if (kpiWorkingRemaining) {
@@ -3574,29 +4091,32 @@ function renderCalendarGrid(metrics) {
       if (isAvailedOpt) cell.classList.add("is-availed");
     }
     if (isWfoNormal) cell.classList.add("is-wfo");
+    if (isBusinessTravel && !isWeekend && !isMandatoryHoliday) cell.classList.add("is-travel");
+    if (status === "leave" && !isWeekend && !isMandatoryHoliday) cell.classList.add("is-leave");
+    if (isAvailedOpt && !isWeekend && !isMandatoryHoliday) cell.classList.add("is-opt-off");
     if (isException) cell.classList.add("is-exception");
     if (isPlanned && !isWfoNormal) cell.classList.add("is-planned");
     if (isToday) cell.classList.add("is-today");
 
     let tagHtml = "";
     if (isBusinessTravel) {
-      tagHtml = `<span class="tag-badge-mini" style="background:#0284c7; color:#fff;" title="Business Travel (FAQ #11: Sets off against WFO)">✈️ Travel</span>`;
+      tagHtml = `<span class="tag-badge-mini" style="background:rgba(255,255,255,0.22); color:#fff;" title="Business Travel (FAQ #11: Sets off against WFO)">✈️ WFO</span>`;
     } else if (isWfoNormal) {
-      tagHtml = `<span class="tag-badge-mini" style="background:#1d4ed8; color:#fff;">🏢 ${hours.toFixed(1)}h</span>`;
+      tagHtml = `<span class="tag-badge-mini" style="background:rgba(255,255,255,0.2); color:#fff;">🏢 ${hours % 1 === 0 ? hours.toFixed(0) : hours.toFixed(1)}h</span>`;
     } else if (isException) {
       tagHtml = `<span class="tag-badge-mini" style="background:rgba(99,102,241,0.25); color:#3730a3;">🆕 Hire</span>`;
     } else if (isPlanned) {
-      tagHtml = `<span class="tag-badge-mini" style="background:rgba(37,99,235,0.25); color:#1d4ed8;">📌 Plan</span>`;
+      tagHtml = `<span class="tag-badge-mini" style="background:rgba(37,99,235,0.2); color:#1d4ed8;">📌 Plan</span>`;
     } else if (isWeekend) {
       tagHtml = `<span class="tag-badge-mini" style="color:var(--text-subtle);">${dow === 0 ? "Sun" : "Sat"}</span>`;
     } else if (isMandatoryHoliday) {
-      tagHtml = `<span class="tag-badge-mini" style="background:#fcd34d; color:#92400e;" title="${holiday.name} (Mandatory Holiday)">🎉 Mandate</span>`;
+      tagHtml = `<span class="tag-badge-mini" style="background:#fcd34d; color:#92400e;" title="${holiday.name} (Mandatory Holiday)">🎉 Hol</span>`;
     } else if (isAvailedOpt) {
-      tagHtml = `<span class="tag-badge-mini" style="background:#ede9fe; color:#5b21b6;" title="Optional Holiday (Off: -1 from office target)">⭐ Opt Off (-1)</span>`;
+      tagHtml = `<span class="tag-badge-mini" style="background:#7c3aed; color:#fff;" title="Optional Holiday (Off: -1 from office target)">⭐ -1</span>`;
     } else if (isOptionalHoliday) {
-      tagHtml = `<span class="tag-badge-mini" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe;" title="${holiday.name} (Optional Holiday)">⭐ Opt Hol</span>`;
+      tagHtml = `<span class="tag-badge-mini" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe;" title="${holiday.name} (Optional Holiday)">⭐ Opt</span>`;
     } else if (status === "leave") {
-      tagHtml = `<span class="tag-badge-mini" style="background:#fdba74; color:#9a3412;" title="Approved Leave (FAQ #9: -1 from 12-day target)">🏖️ Leave (-1)</span>`;
+      tagHtml = `<span class="tag-badge-mini" style="background:#ea580c; color:#fff;" title="Approved Leave (FAQ #9: -1 from 12-day target)">🏖️ -1</span>`;
     } else {
       tagHtml = `<span class="tag-badge-mini" style="background:rgba(16,185,129,0.12); color:#059669;">🏠 WFH</span>`;
     }
@@ -3611,25 +4131,70 @@ function renderCalendarGrid(metrics) {
       </div>
     `;
 
-    // Click on cell toggles Office <-> WFH directly and synchronizes Timesheet!
+    // Tap on cell applies active Quick-Paint Mode (Office, Leave, Opt Hol, Travel, New Hire) and toggles back to WFH!
     cell.addEventListener("click", () => {
-      if (isWeekend || isMandatoryHoliday) return;
+      if (isWeekend || isMandatoryHoliday) {
+        if (isMandatoryHoliday && holiday) {
+          showToast(`🎉 ${MONTH_NAMES[month].substring(0,3)} ${day}: ${holiday.name} (Company Holiday)`, "info");
+        }
+        return;
+      }
 
       ensureDayRecord(key);
       const current = appState.daysData[key] || {};
-      const curStatus = current.status || (isWeekend ? "weekend" : (isMandatoryHoliday ? "holiday" : "wfh"));
+      const curStatus = current.status || "wfh";
       const curHours = Number(current.hours || 0);
+      const mode = appState.paintMode || "office";
 
-      if (curStatus === "office" || (curStatus === "partial_wfh" && curHours >= minHours)) {
-        // Toggle to WFH
-        appState.daysData[key].status = "wfh";
-        appState.daysData[key].hours = 0;
-        appState.daysData[key].isPlanned = false;
-      } else {
-        // Toggle to Office
-        appState.daysData[key].status = "office";
-        appState.daysData[key].hours = minHours;
-        appState.daysData[key].isPlanned = false;
+      if (mode === "office") {
+        if (curStatus === "office" || (curStatus === "partial_wfh" && curHours >= minHours)) {
+          appState.daysData[key].status = "wfh";
+          appState.daysData[key].hours = 0;
+          appState.daysData[key].isException = false;
+          appState.daysData[key].isPlanned = false;
+        } else {
+          appState.daysData[key].status = "office";
+          appState.daysData[key].hours = minHours;
+          appState.daysData[key].isException = false;
+          appState.daysData[key].isPlanned = false;
+        }
+      } else if (mode === "leave") {
+        if (curStatus === "leave") {
+          appState.daysData[key].status = "wfh";
+        } else {
+          appState.daysData[key].status = "leave";
+          appState.daysData[key].hours = 0;
+          appState.daysData[key].isException = false;
+          appState.daysData[key].isPlanned = false;
+        }
+      } else if (mode === "opt_holiday") {
+        if (curStatus === "opt_holiday") {
+          appState.daysData[key].status = "wfh";
+        } else {
+          appState.daysData[key].status = "opt_holiday";
+          appState.daysData[key].hours = 0;
+          appState.daysData[key].isException = false;
+          appState.daysData[key].isPlanned = false;
+        }
+      } else if (mode === "business_travel") {
+        if (curStatus === "business_travel") {
+          appState.daysData[key].status = "wfh";
+        } else {
+          appState.daysData[key].status = "business_travel";
+          appState.daysData[key].hours = 0;
+          appState.daysData[key].isException = false;
+          appState.daysData[key].isPlanned = false;
+        }
+      } else if (mode === "new_hire") {
+        if (curStatus === "new_hire" || current.isException) {
+          appState.daysData[key].status = "wfh";
+          appState.daysData[key].isException = false;
+        } else {
+          appState.daysData[key].status = "new_hire";
+          appState.daysData[key].hours = 0;
+          appState.daysData[key].isException = true;
+          appState.daysData[key].isPlanned = false;
+        }
       }
 
       saveData();
@@ -3647,6 +4212,24 @@ function renderCalendarGrid(metrics) {
     });
 
     calendarGrid.appendChild(cell);
+  }
+
+  // Render This Month's Holidays Summary Chips directly below the calendar
+  const holStrip = document.getElementById("monthHolidaysStrip");
+  if (holStrip) {
+    const monthHols = getHolidaysForMonth(appState.country, year, month);
+    if (monthHols.length > 0) {
+      holStrip.style.display = "flex";
+      holStrip.innerHTML = monthHols.map(h => {
+        const dayNum = parseInt(h.date.split("-")[2], 10);
+        const icon = h.isMandatory ? "🎉" : "⭐";
+        const cls = h.isMandatory ? "month-holiday-chip" : "month-holiday-chip is-opt";
+        return `<span class="${cls}" title="${h.type}">${icon} ${MONTH_NAMES[month].substring(0, 3)} ${dayNum}: ${h.name}</span>`;
+      }).join("");
+    } else {
+      holStrip.style.display = "none";
+      holStrip.innerHTML = "";
+    }
   }
 
   // 3. Next month leading cells
@@ -3693,7 +4276,7 @@ function renderSplitWeekBreakdown() {
     const holiday = holidaysMap.get(key);
     const isMandatory = holiday && holiday.isMandatory;
 
-    if ((status === "office" || status === "partial_wfh") && hours >= minHours && dow !== 0 && dow !== 6 && !isMandatory) {
+    if ((((status === "office" || status === "partial_wfh") && hours >= minHours) || status === "business_travel") && dow !== 0 && dow !== 6 && !isMandatory) {
       currentWeek.officeCredited++;
     }
 
@@ -3811,12 +4394,15 @@ function openHolidayModal() {
   }
 
   renderHolidayModalTable();
-  modal.classList.add("active");
+  modal.classList.add("open");
 }
 
 function closeHolidayModal() {
   const modal = document.getElementById("holidayModalBackdrop");
-  if (modal) modal.classList.remove("active");
+  if (modal) {
+    modal.classList.remove("open");
+    modal.classList.remove("active");
+  }
 }
 
 function renderHolidayModalTable() {
@@ -3890,9 +4476,14 @@ function copySummary() {
   let text = `🏢 TechM RTO Monthly Attendance Report — ${MONTH_NAMES[month]} ${year} (${getLocationDisplayName(appState.country)})\n`;
   text += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
   text += `• Company Requirement:      ${reqDays} office days\n`;
-  text += `• New Hire Exception:       ${exceptionAllowance} days (${metrics.exceptionsUsed} used, ${metrics.exceptionsRemaining} remaining)\n`;
+  if (exceptionAllowance > 0) {
+    text += `• New Hire Exception:       ${exceptionAllowance} days (${metrics.exceptionsUsed} used, ${metrics.exceptionsRemaining} remaining)\n`;
+  }
+  if (metrics.leavesAvailed > 0) {
+    text += `• Leave / Opt Hol Offset:   -${metrics.leavesAvailed} days (FAQ #9)\n`;
+  }
   text += `• Effective Monthly Target: ${metrics.effectiveTarget} office days\n`;
-  text += `• Office Days Completed:    ${metrics.completedOfficeDays} (≥ ${minHours} hrs each)\n`;
+  text += `• Office Days Completed:    ${metrics.completedOfficeDays} (≥ ${minHours} hrs / Travel)\n`;
   text += `• Office Days Remaining:    ${metrics.remainingOfficeDays}\n`;
   text += `• Status:                   ${metrics.isRequirementMet ? "✅ Requirement Completed" : `⚠️ ${metrics.remainingOfficeDays} more office days required`}\n\n`;
 
@@ -3904,8 +4495,12 @@ function copySummary() {
       const h = holidaysMap.get(k);
       if ((rec.status === "office" || rec.status === "partial_wfh") && Number(rec.hours) >= minHours) {
         text += `  • ${k}: 🏢 Office (${Number(rec.hours).toFixed(2)} hrs)\n`;
+      } else if (rec.status === "business_travel") {
+        text += `  • ${k}: ✈️ Business Travel (WFO Credit)\n`;
+      } else if (rec.status === "leave") {
+        text += `  • ${k}: 🏖️ Approved Leave (-1 target offset)\n`;
       } else if (rec.status === "opt_holiday") {
-        text += `  • ${k}: ⭐ Optional Holiday Taken${h ? ` (${h.name})` : ''}\n`;
+        text += `  • ${k}: ⭐ Optional Holiday Taken${h ? ` (${h.name})` : ''} (-1 target offset)\n`;
       } else if (rec.isException || rec.status === "new_hire") {
         text += `  • ${k}: 🆕 New Hire Exception\n`;
       }
